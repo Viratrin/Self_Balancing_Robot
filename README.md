@@ -29,8 +29,7 @@ The Uno does all the balancing. The ESP only passes commands along.
 │   └── capture_log.py      records the Uno's USB output to files, and plots them
 ├── logs/                   recorded runs (created by capture_log.py)
 ├── backups/                earlier single-file versions of the sketch, for reference
-└── 3d_printing/            the printed chassis: ready-to-print plates, single parts, source, assembly guide
-    └── print_plates/       the three plates that were printed for this robot
+└── 3d_printing/            the three STL plates to print the chassis
 ```
 ---
 
@@ -195,9 +194,9 @@ Needs Python with `pyserial`, plus `pandas` and `matplotlib` for plotting.
 
 ## 3D-printed chassis
 
-Everything needed to print the body is in `3d_printing/`. The chassis has two motor side frames ("cheeks"), a lower deck for the battery pack and IMU, and an upper deck for the electronics. The decks slide into slots in the cheeks and are locked by small keys, so no glue is needed. Two rails on the upper deck carry the SparkFun baseplate with the RedBoard and breadboard.
+The chassis has two motor side frames, a lower deck for the battery pack and IMU, and an upper deck for the electronics. The decks slide into slots in the side frames and are locked by small keys, so no glue is needed. Two rails on the upper deck carry the SparkFun baseplate with the RedBoard and breadboard.
 
-**To print, use the three plates in `3d_printing/print_plates/`.** Each one already has the right number of copies of each part:
+Print the three plates in `3d_printing/`. Each one already has the right number of copies of each part:
 
 | Plate | Contains |
 |---|---|
@@ -206,20 +205,6 @@ Everything needed to print the body is in `3d_printing/`. The chassis has two mo
 | `03_electronics_deck_holder_rails.stl` | upper (electronics) deck, 2 baseplate rails |
 
 Suggested settings: PLA or PETG, 0.20 mm layers, 3 perimeters, 25% infill. Print every part flat, as exported, at 100% scale. No supports are needed.
-
-The rest of `3d_printing/`:
-
-| File | Purpose |
-|---|---|
-| `README.md` | fit checks before printing, then assembly step by step |
-| `Assembly.svg` | exploded drawing showing where each part goes |
-| `Fit_sheet.pdf` | print on US Letter at actual size and compare your parts with the outlines |
-| `cheek.stl`, `battery.stl`, `electronics.stl`, `key.stl`, `spacer.stl`, `holderRail.stl` | the same parts one by one, for reprinting a single part |
-| `gauge.stl` | small test piece for checking the motor screw holes before the full print |
-| `chassis.scad` | the whole assembly, viewable in OpenSCAD |
-| `build.cjs`, `check.cjs` | Node.js scripts that regenerate the STLs and check them (`node build.cjs`, then `node check.cjs`) |
-
-`3d_printing/README.md` was written when the plan was for the NodeMCU to run everything, so it describes a breadboard carrying the NodeMCU and driver. The frame is the same. This robot uses its "already bonded to the SparkFun holder" option: the baseplate sits on the two rails.
 
 **Mount the IMU with its Y axis parallel to the wheel axle.** The code reads the gyro's Y axis as the pitch rate. If the IMU, the battery or anything heavy moves, re-measure `BALANCE_ANGLE_DEG`.
 
