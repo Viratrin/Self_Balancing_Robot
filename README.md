@@ -14,7 +14,6 @@ The Uno does all the balancing. The ESP only passes commands along.
 ## Folder layout
 
 ```
-balancing_robot/
 ├── balancing_robot.ino     main sketch: setup() and loop(). This is the file you upload.
 ├── config.h                every pin, tuning value and feature switch
 ├── motors.h / .cpp         TB6612FNG driver: enable, drive, stop, demand -> PWM
@@ -32,7 +31,9 @@ balancing_robot/
 └── backups/                earlier single-file versions of the sketch, for reference
 ```
 
-The Arduino IDE compiles every `.h` and `.cpp` in the folder together with `balancing_robot.ino`, and shows them as tabs. Open and upload only the `.ino`. Its name must match the folder name.
+The Arduino IDE compiles every `.h` and `.cpp` in the folder together with `balancing_robot.ino`, and shows them as tabs. Open and upload only the `.ino`.
+
+The Arduino IDE requires the `.ino` to sit in a folder with the same name. After cloning or downloading this repo, rename the folder to `balancing_robot` before opening the sketch.
 
 ---
 
@@ -219,7 +220,7 @@ D5 is reserved as the software serial transmit pin and is left unconnected.
 
 **Arduino libraries:** Adafruit MPU6050 (it also installs Adafruit BusIO and Adafruit Unified Sensor). `Wire` and `SoftwareSerial` come with the Arduino IDE.
 
-**Uno:** open `balancing_robot/balancing_robot.ino`, board "Arduino Uno", and upload.
+**Uno:** open `balancing_robot.ino` (from a folder named `balancing_robot`, see above), board "Arduino Uno", and upload.
 
 **ESP8266:** install the ESP8266 board package. Open `esp_remote/esp_remote.ino`, choose the board "NodeMCU 1.0 (ESP-12E Module)", and upload with the arm jumper out.
 
