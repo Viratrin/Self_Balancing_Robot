@@ -3,9 +3,7 @@
 #include "config.h"
 
 extern float gyroBias;      // gyro reading at rest (deg/s), measured during calibration
-extern float angleOffset;   // accelerometer angle that counts as 0 deg: BALANCE_ANGLE_DEG, or
-                            // the calibration pose if USE_FIXED_BALANCE_ANGLE is 0
 
 void imuBegin();       // I2C and sensor setup; halts with "MPU6050 missing" if not found
-void calibrateImu();   // averages 400 readings while the robot is held still
+void calibrateImu();   // measures gyroBias from 400 readings while the robot is still (any pose)
 bool readTilt(float &accelAngle, float &rate, bool &accelOK);  // false if the I2C read failed

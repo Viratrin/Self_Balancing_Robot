@@ -9,7 +9,7 @@
 static Adafruit_MPU6050 mpu;
 static Adafruit_I2CDevice imuBus(0x68, &Wire);
 
-float gyroBias = 0, angleOffset = 0;
+float gyroBias = 0;
 
 void imuBegin() {
   Wire.begin();
@@ -54,33 +54,24 @@ void imuBegin() {
 }
 
 void calibrateImu() {
-#if USE_FIXED_BALANCE_ANGLE
   // Only the gyro bias is measured, and that only needs the robot to be still: any pose works
-  // (lying on its back, leaning on a wall). 0 deg comes from BALANCE_ANGLE_DEG instead.
-  Serial.println(F("Hold still for calibration (any pose)"));
-#else
-  Serial.println(F("Hold upright and still for calibration"));
-#endif
+  // 0 deg comes from BALANCE_ANGLE_DEG instead.
+  Serial.println(F("Hold still for calibration"));
   delay(100);
-  // 400 good samples. A read that fails now and then is skipped; only many failures halt.
+  // 400 good samples. A read that fails now and then is skipped; only 40 failures halt.
   int good = 0, failed = 0;
   while (good < 400) {
     float tilt, rate;
     bool accelOK;
     if (readTilt(tilt, rate, accelOK) && accelOK) {
-      angleOffset += tilt;
       gyroBias += rate;
       ++good;
     } else if (++failed > 40) {
-      haltWithMessage(F("Calibration failed; hold upright and reset"));
+      haltWithMessage(F("Calibration failed; hold still and reset"));
     }
     delay(5);
   }
-  angleOffset /= 400;
   gyroBias /= 400;
-#if USE_FIXED_BALANCE_ANGLE
-  angleOffset = BALANCE_ANGLE_DEG;   // the pose it was held in no longer matters
-#endif
 }
 
 // Joins two bytes from the IMU into one signed 16-bit reading.

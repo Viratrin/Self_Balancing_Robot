@@ -6,8 +6,6 @@
 #if CRASH_RECORDER
 // Called every control update; stores one sample every CRASH_EVERY updates.
 void crashSample(float deg, float dps, float demand, float tgt, float spd);
-// Records an IMU failure (printed as "GLITCH" in the dump).
-void crashMarkGlitch();
 // True once when the robot passes CRASH_DEG with D7 grounded; re-arms under REARM_DEG.
 bool crashTripped(bool armed, float deg);
 // Prints the buffer, oldest to newest, then empties it.

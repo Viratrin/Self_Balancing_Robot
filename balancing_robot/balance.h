@@ -3,7 +3,7 @@
 #pragma once
 #include "config.h"
 
-extern float angle;         // estimated lean (deg, 0 = calibration pose)
+extern float angle;         // estimated lean (deg, 0 = balance point, BALANCE_ANGLE_DEG)
 extern float targetAngle;   // lean the PD is holding (deg)
 extern float speedEst;      // smoothed wheel speed (m/s)
 extern float posM;          // distance from home (m)
@@ -18,7 +18,5 @@ bool updateAngle(float tilt, float rate, bool accelOK, float dt);
 bool startGate(bool jumperGrounded);
 // Encoders + remote -> speedEst, posM, speedSet, turnSet, targetAngle.
 void updateSpeedLoop(bool armed, float dt);
-// PD (plus the integral term) -> demand in PWM units.
-float balanceDemand(bool armed, float rate);
-// After a stalled loop: start the angle afresh and clear the controller state.
-void resetAfterStall();
+// PD -> demand in PWM units.
+float balanceDemand(float rate);

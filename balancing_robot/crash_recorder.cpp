@@ -6,7 +6,6 @@
   static CrashSample crashBuf[CRASH_SAMPLES];
   static uint8_t crashHead = 0, crashCount = 0, crashTick = 0;
   static bool crashArmed = true;
-  static const int16_t GLITCH_MARK = -32768;  // a sample with this angle marks an IMU failure
 
   static int16_t to16(float v) { return (int16_t)constrain(lroundf(v), -32767L, 32767L); }
   static int8_t to8(float v) { return (int8_t)constrain(lroundf(v), -127L, 127L); }
@@ -22,10 +21,6 @@
       crashTick = 0;
       crashPush(to16(deg * 10), to16(dps * 10), to16(demand), to8(tgt * 10), to8(spd * 100));
     }
-  }
-
-  void crashMarkGlitch() {
-    crashPush(GLITCH_MARK, 0, 0, 0, 0);
   }
 
   bool crashTripped(bool armed, float deg) {
@@ -50,7 +45,6 @@
     for (uint8_t k = 0; k < crashCount; ++k) {
       const CrashSample &s = crashBuf[(start + k) % CRASH_SAMPLES];
       Serial.print(F("c,")); Serial.print((int)k - (int)crashCount + 1);
-      if (s.deg10 == GLITCH_MARK) { Serial.println(F(",GLITCH")); continue; }
       Serial.print(','); Serial.print(s.deg10);
       Serial.print(','); Serial.print(s.dps10);
       Serial.print(','); Serial.print(s.demand);

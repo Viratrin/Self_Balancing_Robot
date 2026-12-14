@@ -3,7 +3,7 @@
 
 // ---- Encoder counting (runs in interrupts) ----
 // The interrupt functions run instantly on every change of an encoder signal, even in the
-// middle of other code, so no tick is missed. volatile = can change at any moment.
+// middle of other code, so no tick is missed. 
 static volatile long ticksA = 0, ticksB = 0;                     // position in ticks, signed
 static volatile unsigned long lastTickUsA = 0, lastTickUsB = 0;  // when the last tick arrived (micros)
 static volatile unsigned long periodUsA = 0, periodUsB = 0;      // time between the last two ticks

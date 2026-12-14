@@ -7,8 +7,8 @@ Capture the balancing robot's serial output to files, and plot it afterwards.
            python tools/capture_log.py --plot logs/run_20261207_153000_crash1.csv
 
 Close the Arduino Serial Monitor first: only one program can hold the port.
-Opening the port RESETS the Uno, so start this script, then hold the robot upright
-for calibration as usual. Ctrl+C stops recording.
+Opening the port RESETS the Uno, so start this script, then keep the robot still
+(any pose) for calibration. Ctrl+C stops recording.
 
 Each run writes, in logs/ next to the sketch:
   run_<time>.txt         every line exactly as received (cfg:, csv:, crash dumps, ...)
@@ -103,7 +103,7 @@ def plot(path):
     df = pd.read_csv(path)
     crash = "t_ms" not in df.columns
     if crash:
-        df = df[df["deg_x10"].astype(str) != "GLITCH"].apply(pd.to_numeric)
+        df = df.apply(pd.to_numeric)
         x, xlabel = df["i"] * 10, "ms before trip (0 = passed 30 deg)"
     else:
         df = df.apply(pd.to_numeric, errors="coerce").dropna()
@@ -122,16 +122,14 @@ def plot(path):
         ax[1].plot(x, df["pwmR"], label="pwmR (A)", alpha=0.6)
         ax[1].plot(x, df["pwmL"], label="pwmL (B)", alpha=0.6)
     ax[1].set_ylabel("PWM units"); ax[1].legend(loc="upper left")
-    # Logs from before the encoders: spd was an estimate (1 = full drive), no pos column.
-    encoders = "pos_cm" in df
-    ax[2].plot(x, df["spd_x100"], label="spd (wheel speed, m/s)" if encoders else "spd (estimated speed, 1 = max)")
-    if encoders:
+    ax[2].plot(x, df["spd_x100"], label="spd (wheel speed, m/s)")
+    if "pos_cm" in df:   # crash dumps have no position column
         ax[2].plot(x, df["pos_cm"], label="pos (m from home)")
     if "cmd_x100" in df:
         ax[2].plot(x, df["cmd_x100"], "--", label="cmd (commanded speed, m/s)")
     ax2 = ax[2].twinx()
     ax2.plot(x, df["dps_x10"], color="tab:red", alpha=0.4, label="dps (tilt rate)")
-    ax[2].set_ylabel("m/s, m" if encoders else "speed"); ax2.set_ylabel("deg/s")
+    ax[2].set_ylabel("m/s, m"); ax2.set_ylabel("deg/s")
     ax[2].legend(loc="upper left"); ax2.legend(loc="upper right")
     ax[2].set_xlabel(xlabel)
     fig.suptitle(path.name)
