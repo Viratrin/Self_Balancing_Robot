@@ -30,14 +30,9 @@ The Uno does all the balancing. The ESP only passes commands along.
 ├── logs/                   recorded runs (created by capture_log.py)
 └── backups/                earlier single-file versions of the sketch, for reference
 ```
-
-The Arduino IDE compiles every `.h` and `.cpp` in the folder together with `balancing_robot.ino`, and shows them as tabs. Open and upload only the `.ino`.
-
-The Arduino IDE requires the `.ino` to sit in a folder with the same name. After cloning or downloading this repo, rename the folder to `balancing_robot` before opening the sketch.
-
 ---
 
-## What each file does
+## File descriptions
 
 ### `balancing_robot.ino`: main sketch
 
@@ -50,28 +45,28 @@ It holds only `setup()` and `loop()`. Each one calls the modules in a fixed orde
 3. `remoteBegin()`: software serial receiver on D4
 4. `Serial.begin(115200)`: USB log
 5. `imuBegin()`: MPU-6050 configured
-6. `calibrateImu()`: gyro bias measured (about 2 s, robot still)
+6. `calibrateImu()`: gyro bias measured (about 2 s, keep robot still)
 7. prints `Ready. D7 to GND enables motors`, then the `cfg:` settings line
 
-**`loop()`** runs one control update every `LOOP_US` (5 ms, which is 200 Hz):
+**`loop()`** runs one control update every `LOOP_US` (5 ms):
 
-1. If D7 has been opened, stop the motors immediately (checked on every pass, not only every 5 ms).
+1. If D7 has been opened, stop the motors immediately.
 2. Wait until 5 ms have passed since the last update.
 3. `readRemote()`: take any joystick bytes that have arrived.
-4. `readTilt()`: one 14-byte read from the IMU. If the read fails, skip this update.
+4. `readTilt()`: one 14-byte read from the IMU.
 5. Subtract `BALANCE_ANGLE_DEG` from the tilt, so 0° means balanced. Subtract `gyroBias` from the rate.
 6. `updateAngle()`: complementary filter, which updates `angle`.
 7. `startGate()`: decides whether the motors may run (`armed`).
 8. `updateSpeedLoop()`: encoders and remote set the lean to hold (`targetAngle`).
 9. `balanceDemand()`: the PD controller turns the lean error into `demand`, in PWM units.
 10. `motorCommand()` for each motor: demand ± turn, plus that motor's start boost, gives the PWM.
-11. `driveMotors()`, then `countSaturation()`.
+11. `driveMotors()`.
 12. Crash recorder: store a sample, and if the robot has fallen, stop the motors and print the dump.
 13. `logUpdate()`: one CSV line every 4 updates (50 Hz).
 
 ### `config.h`: settings
 
-This is the only file you normally change. It has no code, only constants and two `#define` switches. The comments next to each value record why it has that value and what was tried before.
+This is the only file you normally change. 
 
 | Section | Contents |
 |---|---|
@@ -90,33 +85,31 @@ This is the only file you normally change. It has no code, only constants and tw
 |---|---|
 | `motorsBegin()` | Sets the pin modes (D7 with its pull-up) and starts with the driver off. |
 | `driveMotors(pwmR, pwmL)` | Sets direction and PWM (−255..255) on each channel and enables the driver (STBY high). If both commands are 0, or D7 is open, it calls `stopMotors()` instead. It also records each motor's direction in `dirA` / `dirB` for the encoders. |
-| `stopMotors()` | Driver off (STBY low) and PWM 0, so the wheels coast. |
-| `motorCommand(demand, startPos, startNeg)` | Turns the controller's demand into one motor's PWM. Demand within ±1 gives 0. Above that, the motor's start boost is ramped in between demand 1 and 9, then added. The result is capped at `MAX_PWM`. The boost covers the motor's stiction. Ramping it in avoids a jump from 0 to the full boost, which makes the wheels chatter near upright. |
-| `haltWithMessage(msg)` | Stops the motors, prints the message and stops the program for good. Used when the IMU is missing or calibration fails. |
+| `stopMotors()` | Driver off (STBY low) and PWM 0. |
+| `motorCommand(demand, startPos, startNeg)` | Turns the controller's demand into one motor's PWM. |
+| `haltWithMessage(msg)` | Stops the motors, prints the message and stops the program. |
 | `driving` | True while the driver is enabled. |
-
-Channel A (pins 13/12/11) is the "right" motor. It's the stiffer one, so it gets the larger start boost.
 
 ### `encoders.h / .cpp`: wheel encoders
 
 - Each wheel has a magnet ring and a Hall sensor. Every change of the sensor's output (`CHANGE` interrupt) is one tick: 8 ticks per wheel turn, about 25.5 mm of travel each.
-- `onTickA()` / `onTickB()` run as interrupts on D2 and D3. They ignore a tick that comes less than `MIN_TICK_US` (2 ms) after the last one, because that must be electrical noise. Otherwise they count the tick and store the time between ticks.
+- `onTickA()` / `onTickB()` run as interrupts on D2 and D3. They count the tick and store the time between ticks.
 - The sensors can't tell direction. Each tick is counted in the direction its motor was last driven (`dirA` / `dirB`, set by `driveMotors()`).
 - `readEncoders()` copies the counts and times with interrupts paused, so a tick can't change them halfway through the copy.
-- `wheelSpeed()`: speed = one tick of travel ÷ time between ticks. If the wheel is slowing down, the time since the last tick is used instead. If there has been no tick for 0.4 s, the wheel counts as stopped.
+- `wheelSpeed()`: speed = one tick of travel ÷ time between ticks.
 
 ### `imu.h / .cpp`: MPU-6050
 
 | Function | Purpose |
 |---|---|
-| `imuBegin()` | I²C at 400 kHz with a 10 ms timeout, and the sensor at 0x68. Settings: ±2 g, ±500 °/s, 44 Hz internal low-pass filter, 1 kHz sample rate. The comments in the code list the other options and why these were chosen. Halts with `MPU6050 missing` if the sensor isn't found. |
-| `calibrateImu()` | Averages 400 gyro readings (about 2 s) into `gyroBias`, the gyro's reading at rest. It only needs the robot to be still; any pose works. Readings taken while the robot is shaken are skipped. More than 40 skipped readings halts with `Calibration failed; hold still and reset`. |
+| `imuBegin()` | I²C at 400 kHz with a 10 ms timeout, and the sensor at 0x68. Settings: ±2 g, ±500 °/s, 44 Hz internal low-pass filter, 1 kHz sample rate. |
+| `calibrateImu()` | Averages 400 gyro readings (about 2 s) into `gyroBias`, the gyro's reading at rest. |
 | `readTilt(tilt, rate, accelOK)` | Reads accelerometer and gyro in one 14-byte burst. `tilt` = the accelerometer angle, `atan2(-x, z)` in degrees. `rate` = the gyro's Y axis (rotation about the wheel axle) in °/s. `accelOK` = the total acceleration is within 0.75–1.25 g, meaning the robot isn't being bumped, so the accelerometer angle can be trusted. Returns false if the I²C read failed. |
 
 ### `remote.h / .cpp`: joystick receiver
 
-- Receives the ESP's messages on D4 with `SoftwareSerial` at 38400 baud. The Uno's hardware serial port stays on USB.
-- `readRemote()` takes whatever bytes have arrived and never waits for more.
+- Receives the ESP's messages on D4 with `SoftwareSerial` at 38400 baud.
+- `readRemote()` takes whatever bytes have arrived.
 - A message is 4 bytes: `0xFF` (start marker), `fb` (forward + 100), `tb` (turn + 100), and a check byte `(fb + 3·tb) % 199`. A message with a value above 200 or a wrong check byte is rejected and counted in `remoteBad`.
 - A valid message sets:
   - `speedCmd`: up to ±`MAX_DRIVE_SPEED` m/s at full joystick
@@ -172,7 +165,7 @@ The two loops work together:
 
 ### `esp_remote/esp_remote.ino`: ESP8266 sketch
 
-- Creates a WiFi access point, `BalanceBot`. The password is in the sketch.
+- Creates a WiFi access point, `BalanceBot`.
 - Serves a joystick page at `http://192.168.4.1`. The page sends the joystick position every 100 ms.
 - Every 100 ms sends the 4-byte message to the Uno from NodeMCU pin D4 (`Serial1`, transmit only) at 38400 baud.
 - If the phone stops sending for 0.5 s, it sends centre (stop). The Uno also stops driving on its own if messages stop for 0.5 s.
@@ -237,40 +230,3 @@ D5 is reserved as the software serial transmit pin and is left unconnected.
 After a fall the motors keep running until D7 is opened.
 
 ---
-
-## Tuning
-
-All tuning is in `config.h`. Change one value at a time, record a run, and compare. The `cfg:` line in each log shows which values it used.
-
-| Setting | What it does | Raise it if… | Lower it if… |
-|---|---|---|---|
-| `BALANCE_ANGLE_DEG` | Accelerometer angle that counts as balanced. | — | — |
-| `KP` | Push per degree of lean. | it sags far before correcting | it oscillates quickly |
-| `KD` | Damping from the lean rate. | it overshoots and rocks | it buzzes or jitters |
-| `RIGHT_/LEFT_START_*` | Extra PWM to get each motor turning. | wheels don't move at small leans | wheels chatter near upright |
-| `KV` | Lean against wheel speed (braking). | it rolls away in one direction | braking overshoots and tips it over |
-| `KX` | Lean back toward home. | it wanders far from where it started | it rocks back and forth slowly, growing each time |
-| `START_GATE_DEG` | How close to balance the motors engage. | it's hard to get the motors to engage | it starts off balance |
-| `MAX_DRIVE_SPEED`, `DRIVE_ACCEL` | Top speed and how fast it's reached. | driving barely moves it | driving tips it over |
-| `TURN_SIGN`, `RIGHT_SIGN`, `LEFT_SIGN` | Flip a direction (1 or −1). | — | — |
-
-**`BALANCE_ANGLE_DEG`** isn't raised or lowered; it's measured. Do it after moving the IMU, the battery or anything heavy:
-
-1. Record a run where the robot balances in place, or one with the motors off (D7 open) where you hold it at the point where it feels weightless.
-2. Average the `deg` column over the steady part.
-3. Add that average to the current value.
-
----
-
-## Troubleshooting
-
-| Symptom | Likely cause |
-|---|---|
-| `MPU6050 missing` | IMU wiring (SDA/SCL/power) or address. |
-| `Calibration failed; hold still and reset` | The robot moved during calibration. |
-| `gyro0` in the `cfg:` line far from its usual value | The robot wasn't still during calibration. Reset and keep it still. |
-| Motors don't start after grounding D7 | Waiting at the start gate. Tilt it slowly through upright. |
-| Always falls the same direction right after starting | `BALANCE_ANGLE_DEG` is off. Re-measure it. |
-| Wheels don't turn while it tips over | Check the motor wires and power; with a dead motor, the other can't move the robot alone. |
-| Joystick does nothing | `bad=` rising in `LOG_MODE 0` means corrupted messages (check the baud rates match). No messages at all means check the D4 wire and common GND. |
-| `skip` keeps rising in the CSV | The laptop isn't reading fast enough. Lines are dropped, but control isn't affected. |
