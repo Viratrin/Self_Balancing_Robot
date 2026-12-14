@@ -39,17 +39,16 @@ void updateSpeedLoop(bool armed, float dt) {
                            wheelSpeed(enc.periodB, enc.sinceB, enc.dB));
   speedEst += (dt / (SPEED_TAU_S + dt)) * (rawSpeed - speedEst);
 
-  // Home = where the robot should be. Re-homed while D7 is open and while the robot lies
-  // fallen (past CRASH_DEG), so standing it back up starts from where it stands.
-  bool reHome = !armed || fabsf(angle) > CRASH_DEG;
-  if (reHome) homeTicks = enc.ticksSum;
+  // Home = where the robot should be. Until balancing starts (motors off), home follows the
+  // robot, so home is the spot where it starts balancing.
+  if (!armed) homeTicks = enc.ticksSum;
 
   // ---- Remote commands ----
   // Ramp toward the latest command (0 if messages stopped), so a sudden joystick move becomes
   // a smooth change the balance can follow. Home moves along at the commanded speed.
   bool fresh = millis() - lastRemoteMs < REMOTE_TIMEOUT_MS;
-  if (reHome) {
-    speedSet = turnSet = homeOffsetM = 0;
+  if (!armed) {
+    speedSet = turnSet = homeOffsetM = 0;   // no driving before balancing starts
   } else {
     float speedGoal = fresh ? speedCmd : 0.0f;
     float turnGoal = fresh ? turnCmd : 0.0f;

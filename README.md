@@ -122,7 +122,7 @@ This is the only file you normally change.
 |---|---|
 | `updateAngle()` | Complementary filter. Each update the angle moves by `rate × dt` (gyro), then about 1% of the way toward the accelerometer angle, if `accelOK`. On the very first update after power-on the angle is set straight from the accelerometer (`needsAngleSeed`), so it's right from the start. |
 | `startGate(jumperGrounded)` | After D7 is grounded, it returns false until the robot comes within `START_GATE_DEG` of balance. From then on it returns true until D7 is opened. This prevents the motors from starting with a full kick while the robot is held off balance. |
-| `updateSpeedLoop(armed, dt)` | Wheel speed (`speedEst`, smoothed) and distance from "home" (`posM`). It ramps the remote's commands into `speedSet` / `turnSet`. While driving, home moves along at `speedSet`, but never more than `DRIVE_LAG_LIMIT_M` ahead of the robot. Result: `targetAngle = −(KV·(speedEst − speedSet) + KX·posM)`, limited to ±`TARGET_LIMIT_DEG`. While D7 is open, or the robot lies fallen, home is reset to where it stands. |
+| `updateSpeedLoop(armed, dt)` | Wheel speed (`speedEst`, smoothed) and distance from "home" (`posM`). It ramps the remote's commands into `speedSet` / `turnSet`. While driving, home moves along at `speedSet`, but never more than `DRIVE_LAG_LIMIT_M` ahead of the robot. Result: `targetAngle = −(KV·(speedEst − speedSet) + KX·posM)`, limited to ±`TARGET_LIMIT_DEG`. Until balancing starts, home follows the robot, so home is the spot where it starts balancing. |
 | `balanceDemand(rate)` | PD controller: `demand = KP·(angle − targetAngle) + KD·rate`. |
 
 The two loops work together:
