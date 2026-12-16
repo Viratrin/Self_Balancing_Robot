@@ -8,7 +8,10 @@ A two-wheeled robot that balances upright on an Arduino Uno and can be driven fr
 - An ESP8266 NodeMCU hosts a joystick web page and relays its commands to the Uno over one wire.
 
 The Uno does all the balancing. The ESP only passes commands along.
+---
 
+## System Diagram
+![Alt text](./system_diagram.png)
 ---
 
 ## Folder layout
@@ -32,7 +35,6 @@ The Uno does all the balancing. The ESP only passes commands along.
 └── 3d_printing/            the three STL plates to print the chassis
 ```
 ---
-
 ## File descriptions
 
 ### `balancing_robot.ino`: main sketch
